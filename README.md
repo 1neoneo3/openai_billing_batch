@@ -47,6 +47,7 @@ openai_billing_batch/
 ## システム要件
 
 - Python 3.8以上
+- [uv](https://docs.astral.sh/uv/) (推奨パッケージマネージャー)
 - Google Cloud Platform アカウント
 - OpenAI API アクセス
 - BigQuery API 有効化
@@ -55,8 +56,36 @@ openai_billing_batch/
 
 ### 1. 依存関係のインストール
 
+#### uvを使用する場合（推奨）
+
 ```bash
-pip install -r requirements.txt
+# uvのインストール（まだインストールしていない場合）
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# プロジェクトのセットアップ（仮想環境作成と依存関係インストール）
+uv sync
+
+# 開発依存関係も含めてインストール
+uv sync --extra dev
+```
+
+#### 従来のpipを使用する場合
+
+```bash
+# 仮想環境の作成
+python3 -m venv venv
+source venv/bin/activate  # Linux/macOS
+# または
+venv\Scripts\activate  # Windows
+
+# 依存関係のインストール
+pip install -e .
+
+# テスト依存関係も含める場合
+pip install -e ".[test]"
+
+# 開発依存関係も含める場合
+pip install -e ".[dev]"
 ```
 
 ### 2. 環境変数の設定
@@ -119,7 +148,25 @@ echo "sk-admin-your-api-key" | gcloud secrets versions add open_ai_api_key --dat
 
 ### 基本的な使用方法
 
+#### uvを使用する場合（推奨）
+
 ```bash
+# 前日のデータを取得
+uv run python src/scripts/run.py
+
+# 特定の日付のデータを取得
+uv run python src/scripts/run.py --date 2025-08-14
+
+# または、スクリプトエントリーポイントを使用
+uv run openai-billing
+```
+
+#### 従来のpythonを使用する場合
+
+```bash
+# 仮想環境をアクティベート
+source venv/bin/activate
+
 # 前日のデータを取得
 python3 src/scripts/run.py
 
@@ -130,20 +177,24 @@ python3 src/scripts/run.py --date 2025-08-14
 ### 8月の全データを取得
 
 ```bash
-# 8月全体のデータを取得
-python3 src/scripts/get_august_data.py
+# uvを使用する場合
+uv run python src/scripts/get_august_data.py
+uv run python src/scripts/get_august_default_project.py
 
-# Default projectのみのデータを取得
+# 従来のpythonを使用する場合
+python3 src/scripts/get_august_data.py
 python3 src/scripts/get_august_default_project.py
 ```
 
 ### スケジュール実行
 
 ```bash
-# 毎日2:00に実行（デフォルト）
-python3 src/scripts/run.py --schedule
+# uvを使用する場合
+uv run python src/scripts/run.py --schedule
+uv run python src/scripts/run.py --schedule --time 03:30
 
-# 実行時間を指定
+# 従来のpythonを使用する場合
+python3 src/scripts/run.py --schedule
 python3 src/scripts/run.py --schedule --time 03:30
 ```
 
@@ -313,17 +364,52 @@ group_by = ["project_id", "line_item"]
 
 ## 開発
 
+### 開発環境のセットアップ
+
+```bash
+# uvを使用する場合（推奨）
+uv sync --extra dev
+
+# 従来のpipを使用する場合
+pip install -e ".[dev]"
+```
+
 ### テスト実行
 
 ```bash
+# uvを使用する場合
+uv run pytest
+
+# カバレッジ付きテスト実行
+uv run pytest --cov=src --cov-report=html
+
+# 従来のpythonを使用する場合
 python -m pytest tests/
+python -m pytest --cov=src --cov-report=html
 ```
 
-### コード整形
+### コード整形・リント
 
 ```bash
+# uvを使用する場合
+uv run black .
+uv run flake8 .
+uv run mypy src/
+
+# 従来のpythonを使用する場合
 black .
 flake8 .
+mypy src/
+```
+
+### パッケージビルド
+
+```bash
+# uvを使用する場合
+uv build
+
+# 従来のpythonを使用する場合
+python -m build
 ```
 
 ## ライセンス
