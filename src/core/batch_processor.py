@@ -10,9 +10,9 @@ import schedule
 import time
 from dotenv import load_dotenv
 
-from openai_client import OpenAIUsageClient
-from bigquery_client import BigQueryClient
-from config import AppConfig
+from src.clients.openai_client import OpenAIUsageClient
+from src.clients.bigquery_client import BigQueryClient
+from src.config.config import AppConfig
 
 
 class OpenAIBillingBatch:

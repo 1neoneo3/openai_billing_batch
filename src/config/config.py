@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 from dotenv import load_dotenv
-from secret_manager import get_secret_manager_client, SecretManagerError
+from src.clients.secret_manager import get_secret_manager_client, SecretManagerError
 
 logger = logging.getLogger(__name__)
 

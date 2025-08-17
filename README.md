@@ -14,6 +14,36 @@ OpenAI利用料金を日次で取得し、BigQueryに保存するPythonバッチ
 - 重複データの自動削除と再挿入
 - **ページング対応**による大量データ取得
 
+## プロジェクト構造
+
+```
+openai_billing_batch/
+├── src/                          # メインソースコード
+│   ├── core/                     # コアアプリケーションロジック
+│   │   ├── batch_processor.py    # メインバッチ処理
+│   │   └── exceptions.py         # カスタム例外
+│   ├── clients/                  # 外部API クライアント
+│   │   ├── openai_client.py      # OpenAI API クライアント
+│   │   ├── bigquery_client.py    # BigQuery クライアント
+│   │   └── secret_manager.py     # Secret Manager クライアント
+│   └── config/                   # 設定管理
+│       └── config.py             # アプリケーション設定
+├── scripts/                      # 実行可能スクリプト
+│   ├── run.py                    # メインエントリーポイント
+│   ├── get_august_data.py        # 8月データ取得スクリプト
+│   └── get_august_default_project.py  # プロジェクト別データ取得
+├── utils/                        # ユーティリティ機能
+│   └── utils.py                  # 共通ユーティリティ
+├── tests/                        # テストファイル
+├── examples/                     # 設定例とサンプル
+│   └── crontab.example           # Cron設定例
+├── docs/                         # ドキュメント
+├── .env.example                  # 環境変数テンプレート
+├── .gitignore                    # Git除外設定
+├── requirements.txt              # Python依存関係
+└── README.md                     # プロジェクトドキュメント
+```
+
 ## システム要件
 
 - Python 3.8以上
@@ -91,30 +121,30 @@ echo "sk-admin-your-api-key" | gcloud secrets versions add open_ai_api_key --dat
 
 ```bash
 # 前日のデータを取得
-python3 run.py
+python3 scripts/run.py
 
 # 特定の日付のデータを取得
-python3 run.py --date 2025-08-14
+python3 scripts/run.py --date 2025-08-14
 ```
 
 ### 8月の全データを取得
 
 ```bash
 # 8月全体のデータを取得
-python3 get_august_data.py
+python3 scripts/get_august_data.py
 
 # Default projectのみのデータを取得
-python3 get_august_default_project.py
+python3 scripts/get_august_default_project.py
 ```
 
 ### スケジュール実行
 
 ```bash
 # 毎日2:00に実行（デフォルト）
-python3 run.py --schedule
+python3 scripts/run.py --schedule
 
 # 実行時間を指定
-python3 run.py --schedule --time 03:30
+python3 scripts/run.py --schedule --time 03:30
 ```
 
 ### Cron設定
@@ -123,7 +153,7 @@ crontabに登録して定期実行：
 
 ```bash
 # crontab設定例をコピー
-cp crontab.example mycron
+cp examples/crontab.example mycron
 # パスを修正してから登録
 crontab mycron
 ```
@@ -226,13 +256,25 @@ gcloud secrets versions list open_ai_api_key --project=your-project-id
 
 ### 主要なファイル
 
-- `run.py` - メインエントリーポイント
-- `batch_processor.py` - バッチ処理メインロジック
+**コアロジック (`src/core/`)**:
+- `batch_processor.py` - メインバッチ処理ロジック
+- `exceptions.py` - カスタム例外クラス
+
+**外部API クライアント (`src/clients/`)**:
 - `openai_client.py` - OpenAI Costs/Usage API クライアント
+- `bigquery_client.py` - BigQuery データベースクライアント  
 - `secret_manager.py` - Google Secret Manager クライアント
-- `config.py` - 設定管理
+
+**設定管理 (`src/config/`)**:
+- `config.py` - アプリケーション設定とバリデーション
+
+**実行スクリプト (`scripts/`)**:
+- `run.py` - メインエントリーポイント
 - `get_august_data.py` - 8月全体データ取得スクリプト
-- `get_august_default_project.py` - Default project用スクリプト
+- `get_august_default_project.py` - プロジェクト別データ取得スクリプト
+
+**ユーティリティ (`utils/`)**:
+- `utils.py` - 共通ユーティリティ関数
 
 ### API仕様
 

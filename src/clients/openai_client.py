@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import logging
 from requests.exceptions import RequestException, HTTPError
-from config import OpenAIConfig
+from src.config.config import OpenAIConfig
 
 logger = logging.getLogger(__name__)
 
