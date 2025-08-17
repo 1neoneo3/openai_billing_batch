@@ -26,14 +26,14 @@ openai_billing_batch/
 │   │   ├── openai_client.py      # OpenAI API クライアント
 │   │   ├── bigquery_client.py    # BigQuery クライアント
 │   │   └── secret_manager.py     # Secret Manager クライアント
-│   └── config/                   # 設定管理
-│       └── config.py             # アプリケーション設定
-├── scripts/                      # 実行可能スクリプト
-│   ├── run.py                    # メインエントリーポイント
-│   ├── get_august_data.py        # 8月データ取得スクリプト
-│   └── get_august_default_project.py  # プロジェクト別データ取得
-├── utils/                        # ユーティリティ機能
-│   └── utils.py                  # 共通ユーティリティ
+│   ├── config/                   # 設定管理
+│   │   └── config.py             # アプリケーション設定
+│   ├── scripts/                  # 実行可能スクリプト
+│   │   ├── run.py                # メインエントリーポイント
+│   │   ├── get_august_data.py    # 8月データ取得スクリプト
+│   │   └── get_august_default_project.py  # プロジェクト別データ取得
+│   └── utils/                    # ユーティリティ機能
+│       └── utils.py              # 共通ユーティリティ
 ├── tests/                        # テストファイル
 ├── examples/                     # 設定例とサンプル
 │   └── crontab.example           # Cron設定例
@@ -121,30 +121,30 @@ echo "sk-admin-your-api-key" | gcloud secrets versions add open_ai_api_key --dat
 
 ```bash
 # 前日のデータを取得
-python3 scripts/run.py
+python3 src/scripts/run.py
 
 # 特定の日付のデータを取得
-python3 scripts/run.py --date 2025-08-14
+python3 src/scripts/run.py --date 2025-08-14
 ```
 
 ### 8月の全データを取得
 
 ```bash
 # 8月全体のデータを取得
-python3 scripts/get_august_data.py
+python3 src/scripts/get_august_data.py
 
 # Default projectのみのデータを取得
-python3 scripts/get_august_default_project.py
+python3 src/scripts/get_august_default_project.py
 ```
 
 ### スケジュール実行
 
 ```bash
 # 毎日2:00に実行（デフォルト）
-python3 scripts/run.py --schedule
+python3 src/scripts/run.py --schedule
 
 # 実行時間を指定
-python3 scripts/run.py --schedule --time 03:30
+python3 src/scripts/run.py --schedule --time 03:30
 ```
 
 ### Cron設定
@@ -268,12 +268,12 @@ gcloud secrets versions list open_ai_api_key --project=your-project-id
 **設定管理 (`src/config/`)**:
 - `config.py` - アプリケーション設定とバリデーション
 
-**実行スクリプト (`scripts/`)**:
+**実行スクリプト (`src/scripts/`)**:
 - `run.py` - メインエントリーポイント
 - `get_august_data.py` - 8月全体データ取得スクリプト
 - `get_august_default_project.py` - プロジェクト別データ取得スクリプト
 
-**ユーティリティ (`utils/`)**:
+**ユーティリティ (`src/utils/`)**:
 - `utils.py` - 共通ユーティリティ関数
 
 ### API仕様

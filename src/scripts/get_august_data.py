@@ -9,7 +9,7 @@ from typing import List, Dict
 import json
 
 # Add project root to path to allow imports
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, project_root)
 
 from src.clients.openai_client import OpenAIUsageClient
