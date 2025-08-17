@@ -1,0 +1,289 @@
+# OpenAI Billing Batch Processor
+
+OpenAI利用料金を日次で取得し、BigQueryに保存するPythonバッチシステムです。
+
+## 機能
+
+- **OpenAI Costs API**から利用料金データを自動取得
+- **プロジェクト別フィルタリング**対応
+- **Google Secret Manager**による安全なAPIキー管理
+- BigQueryへのデータ自動保存（現在は無効化）
+- 詳細な**Line Item別**コスト分析
+- スケジュール実行対応
+- ログ記録とエラーハンドリング
+- 重複データの自動削除と再挿入
+- **ページング対応**による大量データ取得
+
+## システム要件
+
+- Python 3.8以上
+- Google Cloud Platform アカウント
+- OpenAI API アクセス
+- BigQuery API 有効化
+
+## セットアップ
+
+### 1. 依存関係のインストール
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. 環境変数の設定
+
+`.env`ファイルを作成し、必要な値を設定してください。
+
+```bash
+# OpenAI Configuration
+OPENAI_API_KEY=sk-proj-your-api-key-here
+OPENAI_ADMIN_API_KEY=sk-admin-your-admin-api-key-here
+OPENAI_ORGANIZATION_ID=org-your-organization-id
+USE_ADMIN_KEY_FOR_USAGE=true
+
+# Google Secret Manager (推奨)
+USE_SECRET_MANAGER=true
+SECRET_MANAGER_PROJECT_ID=your-gcp-project-number
+OPENAI_API_KEY_SECRET_ID=open_ai_api_key
+
+# BigQuery Configuration
+BIGQUERY_PROJECT_ID=your-gcp-project-number
+BIGQUERY_DATASET_ID=openai_billing
+BIGQUERY_TABLE_ID=daily_usage
+
+# Logging Configuration
+LOG_LEVEL=INFO
+LOG_FILE_PATH=logs/openai_billing.log
+```
+
+**必須の環境変数：**
+- `OPENAI_API_KEY` または `OPENAI_ADMIN_API_KEY`: OpenAI APIキー（Admin権限推奨）
+- `OPENAI_ORGANIZATION_ID`: OpenAI組織ID
+- `SECRET_MANAGER_PROJECT_ID`: GCPプロジェクト番号
+- `BIGQUERY_PROJECT_ID`: GCPプロジェクトID
+
+### 3. Google Cloud認証の設定
+
+Application Default Credentialsを設定：
+
+```bash
+# Google Cloud SDKでログイン
+gcloud auth application-default login
+
+# または環境変数で指定
+export GOOGLE_APPLICATION_CREDENTIALS="/home/user/.config/gcloud/application_default_credentials.json"
+```
+
+### 4. Secret Managerの設定（推奨）
+
+Google Cloud Secret ManagerにOpenAI APIキーを安全に保存：
+
+```bash
+# Secret Managerに APIキーを追加
+echo "sk-admin-your-api-key" | gcloud secrets create open_ai_api_key --data-file=- --project=your-project-id
+
+# または新しいバージョンを追加
+echo "sk-admin-your-api-key" | gcloud secrets versions add open_ai_api_key --data-file=- --project=your-project-id
+```
+
+## 使用方法
+
+### 基本的な使用方法
+
+```bash
+# 前日のデータを取得
+python3 run.py
+
+# 特定の日付のデータを取得
+python3 run.py --date 2025-08-14
+```
+
+### 8月の全データを取得
+
+```bash
+# 8月全体のデータを取得
+python3 get_august_data.py
+
+# Default projectのみのデータを取得
+python3 get_august_default_project.py
+```
+
+### スケジュール実行
+
+```bash
+# 毎日2:00に実行（デフォルト）
+python3 run.py --schedule
+
+# 実行時間を指定
+python3 run.py --schedule --time 03:30
+```
+
+### Cron設定
+
+crontabに登録して定期実行：
+
+```bash
+# crontab設定例をコピー
+cp crontab.example mycron
+# パスを修正してから登録
+crontab mycron
+```
+
+## データスキーマ
+
+### Costs API データ構造
+
+OpenAI Costs APIから取得されるデータ：
+
+| フィールド名 | 型 | 説明 |
+|-------------|-----|------|
+| date | DATE | データの日付 |
+| object_type | STRING | organization.costs.result |
+| start_time | INTEGER | Unix timestamp（開始時刻） |
+| end_time | INTEGER | Unix timestamp（終了時刻） |
+| amount.value | FLOAT | 費用（USD） |
+| amount.currency | STRING | 通貨（usd） |
+| line_item | STRING | サービス名（例：gpt-4o-2024-08-06, input） |
+| project_id | STRING | OpenAIプロジェクトID |
+| created_at | TIMESTAMP | レコード作成日時 |
+
+### Line Item例
+
+取得される主なLine Item：
+- `gpt-4o-2024-08-06, input` - GPT-4o入力トークン
+- `gpt-4o-2024-08-06, output` - GPT-4o出力トークン  
+- `gpt-5-2025-08-07, input` - GPT-5入力トークン
+- `gpt-5-2025-08-07, output` - GPT-5出力トークン
+- `gpt-5-2025-08-07, cached input` - GPT-5キャッシュ済み入力
+- `gpt-4o-mini-2024-07-18, input` - GPT-4o Mini入力トークン
+- `o3-mini-2025-01-31, input` - o3-mini入力トークン
+
+## ログ
+
+- ログファイル: `logs/openai_billing.log`
+- ログレベル: 環境変数`LOG_LEVEL`で設定（デフォルト: INFO）
+
+## エラーハンドリング
+
+- API呼び出し失敗時の自動リトライ
+- 重複データの自動検出と削除
+- 詳細なエラーログ出力
+- 設定値検証
+
+## トラブルシューティング
+
+### 認証エラー
+
+**OpenAI API認証エラー:**
+```
+認証エラー: Admin API Keyを確認してください
+```
+- OpenAI Admin APIキーが正しく設定されているか確認
+- 組織ID（`OPENAI_ORGANIZATION_ID`）が正しく設定されているか確認
+- APIキーにUsage APIアクセス権限があるか確認
+
+**Secret Manager認証エラー:**
+```
+Secret not found: open_ai_api_key in project xxxxx
+```
+- プロジェクト番号（`SECRET_MANAGER_PROJECT_ID`）が正しいか確認
+- Secret Manager APIが有効になっているか確認
+- Google Cloud認証が正しく設定されているか確認
+
+### Google Cloud認証
+
+```bash
+# 認証状態確認
+gcloud auth list
+
+# Application Default Credentials設定
+gcloud auth application-default login
+
+# プロジェクト確認
+gcloud config get-value project
+```
+
+### BigQueryエラー
+- プロジェクトIDが正しいか確認
+- BigQuery APIが有効になっているか確認
+- サービスアカウントに適切な権限があるか確認
+
+### データが取得できない
+- 指定した日付にデータが存在するか確認
+- プロジェクトIDフィルタリングが正しく設定されているか確認
+- OpenAI組織IDが正しく設定されているか確認
+
+### Secret Manager設定確認
+
+```bash
+# Secret一覧確認
+gcloud secrets list --project=your-project-id
+
+# Secret内容確認（バージョン確認）
+gcloud secrets versions list open_ai_api_key --project=your-project-id
+```
+
+## 実装詳細
+
+### 主要なファイル
+
+- `run.py` - メインエントリーポイント
+- `batch_processor.py` - バッチ処理メインロジック
+- `openai_client.py` - OpenAI Costs/Usage API クライアント
+- `secret_manager.py` - Google Secret Manager クライアント
+- `config.py` - 設定管理
+- `get_august_data.py` - 8月全体データ取得スクリプト
+- `get_august_default_project.py` - Default project用スクリプト
+
+### API仕様
+
+**OpenAI Costs API:**
+- エンドポイント: `GET /v1/organization/costs`
+- 認証: Bearer token（Admin APIキー推奨）
+- パラメータ: `start_time`, `end_time`, `bucket_width`, `project_ids`, `group_by`
+- ページング: `limit`, `page`, `has_more`
+
+**プロジェクトフィルタリング:**
+```python
+# 特定プロジェクトのみ取得
+project_ids = ["proj_nW3AKkNbsPZc5QYcqVlgSUmq"]
+
+# Line Item別にグループ化
+group_by = ["project_id", "line_item"]
+```
+
+## 公式ドキュメント
+
+### OpenAI API
+
+- **OpenAI API Documentation**: https://platform.openai.com/docs/api-reference
+- **Usage API Reference**: https://platform.openai.com/docs/api-reference/usage
+- **Organization Costs API**: https://platform.openai.com/docs/api-reference/usage/costs
+- **Organization Usage API**: https://platform.openai.com/docs/api-reference/usage/completions
+- **Authentication**: https://platform.openai.com/docs/api-reference/authentication
+- **Projects Management**: https://platform.openai.com/settings/organization/projects
+
+### Google Cloud
+
+- **Secret Manager API**: https://cloud.google.com/secret-manager/docs
+- **BigQuery API**: https://cloud.google.com/bigquery/docs/reference/rest
+- **Application Default Credentials**: https://cloud.google.com/docs/authentication/application-default-credentials
+- **Google Cloud SDK**: https://cloud.google.com/sdk/docs
+
+## 開発
+
+### テスト実行
+
+```bash
+python -m pytest tests/
+```
+
+### コード整形
+
+```bash
+black .
+flake8 .
+```
+
+## ライセンス
+
+MIT License

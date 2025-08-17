@@ -1,0 +1,10 @@
+# OpenAI Billing Batch Crontab Configuration
+# Run daily at 2:00 AM to fetch previous day's data
+0 2 * * * cd /path/to/openai_billing_batch && python3 run.py >> logs/cron.log 2>&1
+
+# Alternative: Run with specific date
+# 0 2 * * * cd /path/to/openai_billing_batch && python3 run.py --date $(date -d "yesterday" +\%Y-\%m-\%d) >> logs/cron.log 2>&1
+
+# Example for running in scheduled mode (not recommended for cron)
+# Use this if you want the script to handle its own scheduling
+# @reboot cd /path/to/openai_billing_batch && python3 run.py --schedule --time 02:00 >> logs/cron.log 2>&1
